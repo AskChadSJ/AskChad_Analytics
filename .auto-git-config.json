@@ -1,0 +1,18 @@
+{
+  "enabled": false,
+  "mode": "interval",
+  "interval": 300000,
+  "autoPush": false,
+  "branch": "main",
+  "commitPrefix": "auto:",
+  "smartCommitMessages": true,
+  "testBeforeCommit": false,
+  "excludePatterns": [
+    "**/node_modules/**",
+    "**/.git/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/.env*",
+    "**/Resources/**"
+  ]
+}

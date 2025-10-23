@@ -1,0 +1,169 @@
+// AskChad Analytics - Prisma Schema
+// Database: PostgreSQL
+// Version: 1.0
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// TABLE 1: users
+// ============================================
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  password_hash String
+  name          String
+  role          UserRole
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  // Relationships
+  user_companies   UserCompany[]
+  oauth_connections OAuthConnection[]
+
+  @@index([email])
+  @@index([role])
+  @@map("users")
+}
+
+enum UserRole {
+  platform_admin
+  company_admin
+  user
+}
+
+// ============================================
+// TABLE 2: companies
+// ============================================
+model Company {
+  id                 String        @id @default(uuid())
+  name               String
+  address            String?
+  city               String?
+  state              String?
+  zip                String?
+  phone_number       String?
+  status             CompanyStatus @default(active)
+  ghl_location_id    String        @unique
+  location_url       String?
+  default_date_range String        @default("last_7_days")
+  created_at         DateTime      @default(now())
+  updated_at         DateTime      @updatedAt
+
+  // Relationships
+  user_companies UserCompany[]
+  data_analytics DataAnalytics[]
+
+  @@index([status])
+  @@map("companies")
+}
+
+enum CompanyStatus {
+  active
+  suspended
+  inactive
+  cancelled
+}
+
+// ============================================
+// TABLE 3: users_companies (Junction Table)
+// ============================================
+model UserCompany {
+  id         String   @id @default(uuid())
+  user_id    String
+  company_id String
+  created_at DateTime @default(now())
+
+  // Relationships
+  user    User    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [company_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, company_id])
+  @@index([user_id])
+  @@index([company_id])
+  @@map("users_companies")
+}
+
+// ============================================
+// TABLE 4: data_analytics (Main Data Table)
+// ============================================
+model DataAnalytics {
+  id               String    @id @default(uuid())
+  ghl_contact_id   String
+  location_id      String
+  company_id       String?
+  event_type       EventType
+  event_timestamp  DateTime
+  assignee         String?
+  state            String?
+  new_tag          String?
+  all_tags         String?
+
+  // UTM Parameters
+  utm_source       String?
+  utm_medium       String?
+  utm_campaign     String?
+  utm_audience     String?
+  utm_ad           String?
+  utm_leadform     String?
+
+  created_at       DateTime  @default(now())
+
+  // Relationships
+  company Company? @relation(fields: [company_id], references: [id], onDelete: Cascade)
+
+  @@index([ghl_contact_id])
+  @@index([location_id])
+  @@index([company_id])
+  @@index([event_type])
+  @@index([event_timestamp])
+  @@index([created_at])
+  @@map("data_analytics")
+}
+
+enum EventType {
+  lead_created
+  responded
+  won
+  lost
+  showed
+  no_show
+  canceled
+}
+
+// ============================================
+// TABLE 5: oauth_connections
+// ============================================
+model OAuthConnection {
+  id                 String   @id @default(uuid())
+  provider           String   @default("ghl")
+  access_token       String   // ENCRYPTED
+  refresh_token      String   // ENCRYPTED
+  token_expires_at   DateTime
+  scope              String
+  agency_id          String?
+  is_active          Boolean  @default(true)
+  created_by         String?
+  last_refreshed_at  DateTime?
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+
+  // Relationships
+  creator User? @relation(fields: [created_by], references: [id])
+
+  @@index([is_active])
+  @@index([token_expires_at])
+  @@index([created_by])
+  @@map("oauth_connections")
+}
+
+// ============================================
+// TABLE 6: notifications (FUTURE)
+// ============================================
+// To be defined in Phase 2+
