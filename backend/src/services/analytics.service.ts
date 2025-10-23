@@ -1,5 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import { DateRange, parseDateRange } from '../utils/date-range.utils.js';
+import dotenv from 'dotenv';
+
+// Load environment variables
+dotenv.config();
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
